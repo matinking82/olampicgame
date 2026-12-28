@@ -17,6 +17,20 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Configure Android export prerequisites
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends fontconfig openjdk-17-jdk-headless curl unzip
+          mkdir -p "$HOME/.config/godot" "$HOME/.local/share/godot/export_templates/4.7.2.stable"
+          settings="$HOME/.config/godot/editor_settings-4.7.tres"
+          if [ ! -f "$settings" ]; then
+            printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\n' > "$settings"
+          fi
+          printf 'export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"\nexport/android/android_sdk_path = "/usr/lib/android-sdk"\n' >> "$settings"
+          curl -fsSL https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz -o /tmp/godot-export-templates.tpz
+          unzip -q /tmp/godot-export-templates.tpz 'templates/*' -d /tmp/godot-export-templates
+          cp /tmp/godot-export-templates/templates/* "$HOME/.local/share/godot/export_templates/4.7.2.stable/"
+
       - name: Import project assets
         run: godot --headless --editor --path . --quit
 
